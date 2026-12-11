@@ -29,6 +29,57 @@ class TextboxState:
             file.write(self.content)
 
 @ft.component
+def FileManagerView():
+    current_dir, set_current_dir = ft.use_state(DEFAULT_USER_DATA_PATH)
+    app_bar = ft.AppBar(
+        title="File manager",
+    ) 
+
+    def generate_tree(path):
+        async def handle_dir_change(e):
+            set_current_dir(e.control.data)
+
+        tree = []
+        if not current_dir == DEFAULT_USER_DATA_PATH:
+            tree.append(
+                ft.TextButton(
+                    "Return",
+                    data=os.path.dirname(current_dir),
+                    on_click=handle_dir_change
+                )
+            )
+        for item in os.scandir(path):
+            if os.path.isfile(item):
+                tree.append(
+                    ft.TextButton(
+                        f"file: {item.name}",
+                    )
+                )
+            elif os.path.isdir(item):
+                tree.append(
+                    ft.TextButton(
+                        f"folder: {item.name}",
+                        data=item.path,
+                        on_click=handle_dir_change,
+                    )
+                )
+        return tree
+
+    content = ft.Column(
+        controls=[
+            ft.ListView(
+                controls=generate_tree(current_dir)
+            ),
+        ],
+    )
+    this_view: ft.View = ft.View(
+        route="/file-manager",
+        controls=content,
+        appbar=app_bar,
+    )
+    return this_view
+
+@ft.component
 def EditorView():
     app_bar_title, set_app_bar_title = ft.use_state("Untitled.txt")
     textboxState, _ = ft.use_state(TextboxState())
@@ -38,9 +89,9 @@ def EditorView():
             icon=ft.Icons.MENU,
             items=[
                 ft.PopupMenuItem(
-                    "Save as",
+                    "File manager",
+                    on_click=lambda e: ft.context.page.navigate("/file-manager"),
                 ),
-                ft.PopupMenuItem("Open file"),
                 ft.PopupMenuItem("Settings"),
             ]
         ),
@@ -84,6 +135,12 @@ def App():
             ft.Route(
                 path="/",
                 component=EditorView,
+                children=[
+                    ft.Route(
+                        path="file-manager",
+                        component=FileManagerView,
+                    ),
+                ],
             ),
         ],
         manage_views=True,
