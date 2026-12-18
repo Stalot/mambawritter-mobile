@@ -2,6 +2,7 @@ import flet as ft
 #import flet_permission_handler as ftph
 import os
 from dataclasses import dataclass
+from utils import DirEntryTreeComponent
 
 FLET_APP_STORAGE_DATA = os.getenv("FLET_APP_STORAGE_DATA")
 DEFAULT_USER_DATA_PATH = os.path.join(FLET_APP_STORAGE_DATA, "user")
@@ -100,46 +101,6 @@ class TextboxState:
 
 @ft.component
 def FileManagerView():
-    current_dir, set_current_dir = ft.use_state(DEFAULT_USER_DATA_PATH)
-
-    def generate_tree(path):
-        async def handle_dir_change(e):
-            set_current_dir(e.control.data)
-
-        tree = []
-        if not current_dir == DEFAULT_USER_DATA_PATH:
-            tree.append(
-                ft.TextButton(
-                    f"{os.path.dirname(os.path.relpath(current_dir, "storage"))}",
-                    icon=ft.Icons.ARROW_BACK,
-                    data=os.path.dirname(current_dir),
-                    on_click=handle_dir_change
-                )
-            )
-        for item in os.scandir(path):
-            if os.path.isfile(item):                                       tree.append(
-                    ft.TextButton(
-                        f"{item.name}",
-                        icon=ft.Icon(ft.Icons.FILE_OPEN),
-                        style=ft.ButtonStyle(
-                            alignment=ft.Alignment.CENTER_LEFT,
-                        )
-                    )
-                )
-            elif os.path.isdir(item):
-                tree.append(
-                    ft.TextButton(
-                        f"{item.name}",
-                        icon=ft.Icon(ft.Icons.FOLDER),
-                        data=item.path,
-                        style=ft.ButtonStyle(
-                            alignment=ft.Alignment.CENTER_LEFT,
-                        ),
-                        on_click=handle_dir_change,
-                    )
-                )
-        return tree
-
     return ft.View(
         route="/",
         controls=[
@@ -152,12 +113,10 @@ def FileManagerView():
                                 "Your files",
                                 theme_style=ft.TextThemeStyle.HEADLINE_LARGE,
                             ),
-                            ft.ListView(
-                                controls=generate_tree(current_dir),
-                            )
+                            DirEntryTreeComponent(DEFAULT_USER_DATA_PATH),
                         ],
                     )
-                ),
+                )
             ),
         ],
     )
@@ -165,6 +124,7 @@ def FileManagerView():
 @ft.component
 def EditorView():
     return ft.View(
+        route="/editor",
         bottom_appbar=ft.BottomAppBar(
             bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
             content=ft.Row(
@@ -190,6 +150,10 @@ def MambaWritter():
             ft.Route(
                 index=True,
                 component=FileManagerView,
+            ),
+            ft.Route(
+                path="/editor",
+                component=EditorView,
             )
         ],
         manage_views=True,
