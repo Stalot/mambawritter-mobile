@@ -12,20 +12,24 @@ os.makedirs(DEFAULT_USER_DATA_PATH, exist_ok=True)
 
 @dataclass
 @ft.observable
-class TextboxState:
+class EditorState:
     content: str = ""
+    file_name: str = ""
+    file_path: str = ""
 
-    def save_content(self,
-                    value: str,
-                    file_name: str):
+    def save_content(
+        self,
+        value: str,
+    ):
         """
         Updates content and saves the current working file on disk.
         """
         self.content = value
-        self._save_file(file_name)
+        self._save_file(self.file_path)
 
-    def _save_file(self, file_name: str):
-        path = os.path.join(DEFAULT_USER_DATA_PATH, file_name)
+    def _save_file(self, file_path: str):
+        path = file_path
+        print(f"{path=}")
         with open(path, "w") as file:
             file.write(self.content)
 
@@ -123,6 +127,16 @@ def FileManagerView():
 
 @ft.component
 def EditorView():
+    editorState, _ = ft.use_state(EditorState())
+
+    if file_open_request := ft.context.page.session.store.get("file.open_request"):
+        editorState.content = file_open_request["content"]
+        editorState.file_name = file_open_request["name"]
+        editorState.file_path = file_open_request["path"]
+        
+        # clearing file_open_request
+        file_open_request.clear()
+
     return ft.View(
         route="/editor",
         bottom_appbar=ft.BottomAppBar(
@@ -130,7 +144,10 @@ def EditorView():
             content=ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_AROUND,
                 controls=[
-                    ft.IconButton(ft.Icons.MENU),
+                    ft.IconButton(
+                        ft.Icons.ARROW_BACK,
+                        on_click=lambda e: ft.context.page.navigate("/"),
+                    ),
                     ft.IconButton(ft.Icons.SEARCH),
                     ft.IconButton(ft.Icons.SETTINGS),
                 ],
@@ -138,7 +155,17 @@ def EditorView():
         ),
         controls=[
             ft.SafeArea(
-                content=ft.Text("Hello, world!")
+                expand=True,
+                content=ft.TextField(
+                    editorState.content,
+                    expand=True,
+                    hint_text="Write your ideas here...",
+                    multiline=True,
+                    border=ft.NoInputBorder(),
+                    on_change=lambda e: editorState.save_content(
+                        e.control.value,
+                    )
+                )
             ),
         ]
     )

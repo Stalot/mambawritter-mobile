@@ -8,6 +8,22 @@ def DirEntryTreeComponent(top_level: str):
     def generate_tree(path):
         async def handle_dir_change(e):
             set_current_dir(e.control.data)
+        async def open_file(e):
+            file = e.control.data
+            file_path: str = file.path
+            print(f"{file_path=}")
+            print(f"{os.path.realpath(file_path)=}")
+
+            with open(file_path, "r") as f:
+                ft.context.page.session.store.set(
+                    "file.open_request",
+                    {
+                        "name": file.name,
+                        "content": f.read(),
+                        "path": file_path,
+                    }
+                )
+            await ft.context.page.push_route("/editor")
 
         tree = []
         if not current_dir == top_level:
@@ -28,7 +44,8 @@ def DirEntryTreeComponent(top_level: str):
                         style=ft.ButtonStyle(
                             alignment=ft.Alignment.CENTER_LEFT,
                         ),
-                        on_click=lambda e: ft.context.page.navigate("/editor"),
+                        data=item,
+                        on_click=open_file,
                     )
                 )
             if os.path.isdir(item):
