@@ -109,7 +109,7 @@ def FileManagerView():
         route="/",
         controls=[
             ft.Container(
-                padding=20,
+                padding=8,
                 content=ft.SafeArea(
                     content=ft.Column(
                         controls=[
@@ -156,18 +156,29 @@ def EditorView():
         controls=[
             ft.SafeArea(
                 expand=True,
-                content=ft.TextField(
-                    editorState.content,
-                    expand=True,
-                    hint_text="Write your ideas here...",
-                    multiline=True,
-                    border=ft.NoInputBorder(),
-                    on_change=lambda e: editorState.save_content(
-                        e.control.value,
-                    )
-                )
+                content=ft.Container(
+                    padding=8,
+                    content=ft.Column(
+                        controls=[
+                            ft.Text(
+                                editorState.file_name,
+                                theme_style=ft.TextThemeStyle.HEADLINE_MEDIUM,
+                            ),
+                            ft.TextField(
+                                editorState.content,
+                                expand=True,
+                                hint_text="Write your ideas here...",
+                                multiline=True,
+                                border=ft.NoInputBorder(),
+                                on_change=lambda e: editorState.save_content(
+                                    e.control.value,
+                                )
+                            ),
+                        ],
+                    ),
+                ),
             ),
-        ]
+        ],
     )
 
 @ft.component

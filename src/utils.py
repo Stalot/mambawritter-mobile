@@ -11,8 +11,6 @@ def DirEntryTreeComponent(top_level: str):
         async def open_file(e):
             file = e.control.data
             file_path: str = file.path
-            print(f"{file_path=}")
-            print(f"{os.path.realpath(file_path)=}")
 
             with open(file_path, "r") as f:
                 ft.context.page.session.store.set(
@@ -25,6 +23,39 @@ def DirEntryTreeComponent(top_level: str):
                 )
             await ft.context.page.push_route("/editor")
 
+        def process_item(item):
+            def row_template(
+                name: str,
+                icon,
+                on_click,
+            ) -> ft.Row:
+                return ft.Row(
+                    expand=True,
+                    controls=[
+                        ft.TextButton(
+                            f"{name}",
+                            data=item,
+                            icon=icon,
+                            style=ft.ButtonStyle(
+                                alignment=ft.Alignment.CENTER_LEFT,
+                            ),
+                            on_click=on_click,
+                            expand=True,
+                        ),
+                        ft.IconButton(
+                            ft.Icons.MORE_VERT,
+                            style=ft.ButtonStyle(
+                                alignment=ft.Alignment.CENTER_RIGHT,
+                            ),
+                        ),
+                    ]
+                )
+
+            if os.path.isfile(item):
+                return row_template(item.name, ft.Icons.FILE_OPEN, open_file) 
+            elif os.path.isdir(item):
+                return row_template(item.name, ft.Icons.FOLDER_OPEN, handle_dir_change)
+
         tree = []
         if not current_dir == top_level:
             tree.append(
@@ -36,30 +67,38 @@ def DirEntryTreeComponent(top_level: str):
                 )
             )
         for item in os.scandir(path):
-            if os.path.isfile(item):
-                tree.append(
-                    ft.TextButton(
-                        f"{item.name}",
-                        icon=ft.Icon(ft.Icons.FILE_OPEN),
-                        style=ft.ButtonStyle(
-                            alignment=ft.Alignment.CENTER_LEFT,
-                        ),
-                        data=item,
-                        on_click=open_file,
-                    )
-                )
-            if os.path.isdir(item):
-                tree.append(
-                    ft.TextButton(
-                        f"{item.name}",
-                        icon=ft.Icon(ft.Icons.FOLDER),
-                        data=item.path,
-                        style=ft.ButtonStyle(
-                            alignment=ft.Alignment.CENTER_LEFT,
-                        ),
-                        on_click=handle_dir_change,
-                    )
-                )
+            tree.append(
+                process_item(item)
+            )
+            #if os.path.isfile(item):
+                #tree.append(
+                    #ft.TextButton(
+                        #f"{item.name}",
+                        #icon=ft.Icon(ft.Icons.FILE_OPEN),
+                        #style=ft.ButtonStyle(
+                            #alignment=ft.Alignment.CENTER_LEFT,
+                        #),
+                        #data=item,
+                        #on_click=open_file,
+                    #)
+                #)
+            #if os.path.isdir(item):
+                #tree.append(
+                    #ft.TextButton(
+                        #f"{item.name}",
+                        #icon=ft.Icon(ft.Icons.FOLDER),
+                        #data=item.path,
+                        #style=ft.ButtonStyle(
+                            #alignment=ft.Alignment.CENTER_LEFT,
+                        #),
+                        #on_click=handle_dir_change,
+                    #)
+                #)
+        print(f"{len(tree)=}")
+        if len(tree) < 2:
+            tree.append(
+                ft.Text("Empty directory...")
+            )
         return tree
 
     return ft.ListView(
