@@ -108,9 +108,9 @@ def FileManagerView():
     return ft.View(
         route="/",
         controls=[
-            ft.Container(
-                padding=8,
-                content=ft.SafeArea(
+            ft.SafeArea(
+                content=ft.Container(
+                    padding=8,
                     content=ft.Column(
                         controls=[
                             ft.Text(
@@ -119,8 +119,10 @@ def FileManagerView():
                             ),
                             DirEntryTreeComponent(DEFAULT_USER_DATA_PATH),
                         ],
-                    )
-                )
+                    ),
+                    expand=True,
+                ),
+                expand=True,
             ),
         ],
     )
@@ -129,13 +131,13 @@ def FileManagerView():
 def EditorView():
     editorState, _ = ft.use_state(EditorState())
 
-    if file_open_request := ft.context.page.session.store.get("file.open_request"):
+    file_open_request: dict[str, str] = ft.context.page.session.store.get("file.open_request")
+    if file_open_request["first_load"] == True:
         editorState.content = file_open_request["content"]
         editorState.file_name = file_open_request["name"]
         editorState.file_path = file_open_request["path"]
         
-        # clearing file_open_request
-        file_open_request.clear()
+        file_open_request["first_load"] = False
 
     return ft.View(
         route="/editor",
@@ -163,6 +165,7 @@ def EditorView():
                             ft.Text(
                                 editorState.file_name,
                                 theme_style=ft.TextThemeStyle.HEADLINE_MEDIUM,
+                                overflow=ft.TextOverflow.ELLIPSIS,
                             ),
                             ft.TextField(
                                 editorState.content,

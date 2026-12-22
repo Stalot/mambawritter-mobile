@@ -19,6 +19,7 @@ def DirEntryTreeComponent(top_level: str):
                         "name": file.name,
                         "content": f.read(),
                         "path": file_path,
+                        "first_load": True,
                     }
                 )
             await ft.context.page.push_route("/editor")
@@ -38,6 +39,12 @@ def DirEntryTreeComponent(top_level: str):
                             icon=icon,
                             style=ft.ButtonStyle(
                                 alignment=ft.Alignment.CENTER_LEFT,
+                                padding=0,
+                                icon_size=24,
+                                text_style=ft.TextStyle(
+                                    size=16,
+                                    overflow=ft.TextOverflow.ELLIPSIS,
+                                ),
                             ),
                             on_click=on_click,
                             expand=True,
@@ -97,7 +104,7 @@ def DirEntryTreeComponent(top_level: str):
         print(f"{len(tree)=}")
         if len(tree) < 2:
             tree.append(
-                ft.Text("Empty directory...")
+                ft.Text("Empty directory...", size=16)
             )
         return tree
 
